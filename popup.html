@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>sTLD Anycast</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <div class="top-bar">
+    <span class="version-label">v1.0.0</span>
+    <div class="status-pill" id="global-status-pill">
+      <span class="status-dot" id="global-dot"></span>
+      <span class="status-label" id="global-label">Checking...</span>
+    </div>
+  </div>
+
+  <!-- Hero Branding -->
+  <div class="hero">
+    <div class="hero-icon"><img src="icon48.png" width="44" height="44" alt="sTLD Anycast"></div>
+    <h1 class="hero-title">sTLD Anycast</h1>
+    <p class="hero-subtitle">Sovereign Web Resolver • by PPHLX</p>
+  </div>
+
+  <!-- State 1: Daemon Online — Active Tab & Sovereign Route Details -->
+  <div class="content-section" id="daemon-online-section">
+    <div class="card sovereign-card" id="tab-card">
+      <div class="card-header">
+        <span class="card-tag">CURRENT TAB</span>
+        <span class="badge" id="tab-badge">SOVEREIGN ROUTE</span>
+      </div>
+
+      <div class="host-display" id="host-display">—</div>
+
+      <div class="details-grid">
+        <div class="grid-row">
+          <span class="lbl">Direct Origin IP:</span>
+          <span class="val highlight" id="tab-ip">—</span>
+        </div>
+        <div class="grid-row">
+          <span class="lbl">DNS Anchor:</span>
+          <span class="val" id="tab-anchor">—</span>
+        </div>
+        <div class="grid-row">
+          <span class="lbl">Cloud Bandwidth:</span>
+          <span class="val highlight green" id="tab-bandwidth">$0.00 (Direct Socket)</span>
+        </div>
+        <div class="grid-row">
+          <span class="lbl">Local Runner:</span>
+          <span class="val highlight" id="tab-daemon">127.0.0.1:53535 (Auto-Start)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- State 2: Daemon Offline / Not Installed — Addoncrop Download Banner -->
+  <div class="content-section" id="daemon-offline-section" style="display: none;">
+    <div class="card download-card">
+      <div class="download-badge">BACKGROUND RUNNER REQUIRED</div>
+      <h2 class="download-title">Install sTLD Anycast</h2>
+      <p class="download-desc">
+        To browse any sovereign domain directly with zero cloud relay, install the lightweight background runner.
+      </p>
+
+      <a href="https://github.com/pphlx/sTLD-Anycast/releases/latest" target="_blank" class="btn-download" id="download-btn">
+        <span>⬇️ Download sTLD Anycast</span>
+      </a>
+
+      <div class="feature-bullets">
+        <div class="bullet">✓ Auto-starts silently on system boot</div>
+        <div class="bullet">✓ Installs Sovereign Root CA for green padlocks</div>
+        <div class="bullet">✓ Direct P2P sockets ($0.00 cloud bandwidth)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls & Actions -->
+  <div class="action-row">
+    <button id="refresh-btn" class="btn-action">
+      <span id="refresh-label">🔄 Re-Sync Routing</span>
+    </button>
+    <button id="copy-btn" class="btn-action">
+      <span id="copy-label">📋 Copy Status</span>
+    </button>
+  </div>
+
+  <!-- Footer Navigation Links & Credits -->
+  <div class="footer">
+    <div class="links-row">
+      <a href="https://github.com/pphlx/sTLD-Chrome#readme" target="_blank">📖 How It Works</a>
+      <span>•</span>
+      <a href="https://acme.zerotrustssl.org/ca.crt" target="_blank">🔐 Root CA</a>
+      <span>•</span>
+      <a href="https://github.com/pphlx/sTLD-Anycast" target="_blank">⚡ Anycast</a>
+    </div>
+    <div class="credit">sTLD Anycast • Sovereign Web Protocol</div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

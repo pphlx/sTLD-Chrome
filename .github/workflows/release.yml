@@ -1,0 +1,127 @@
+name: Release & Provenance (sTLD-Chrome)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-and-attest:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      zip_name: ${{ steps.meta.outputs.zip_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate manifest, popup version, and JS syntax
+        id: meta
+        run: |
+          node --check background.js
+          node --check popup.js
+
+          VERSION=$(node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            if (m.manifest_version !== 3) throw new Error("manifest_version must be 3");
+            if (!m.version) throw new Error("missing manifest version");
+            if ((m.host_permissions || []).includes("*://*/*")) {
+              throw new Error("broad *://*/* host_permission is disallowed");
+            }
+            const popup = fs.readFileSync("popup.html", "utf8");
+            if (!popup.includes(`v${m.version}`)) {
+              throw new Error(`popup.html missing v${m.version}`);
+            }
+            console.log(m.version);
+          ')
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            if [[ "${TAG_VER}" != "${VERSION}" ]]; then
+              echo "Tag v${TAG_VER} does not match manifest.json version ${VERSION}" >&2
+              exit 1
+            fi
+          fi
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=sTLD-Chrome-v${VERSION}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Package deterministic extension ZIP
+        run: |
+          mkdir -p stage dist
+          cp manifest.json background.js popup.html popup.css popup.js icon16.png icon32.png icon48.png icon128.png LICENSE stage/
+          (cd stage && zip -X -9 -r "../dist/${{ steps.meta.outputs.zip_name }}" .)
+          (cd dist && sha256sum "${{ steps.meta.outputs.zip_name }}" > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/${{ steps.meta.outputs.zip_name }}
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sTLD-Chrome-dist
+          path: |
+            dist/${{ steps.meta.outputs.zip_name }}
+            dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/${{ steps.meta.outputs.zip_name }}
+            dist/SHA256SUMS.txt
+
+  publish-chrome-web-store:
+    needs: build-and-attest
+    if: startsWith(github.ref, 'refs/tags/v') && vars.CWS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download attested ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: sTLD-Chrome-dist
+          path: dist
+
+      - name: Publish to Chrome Web Store
+        env:
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          ZIP_FILE: dist/${{ needs.build-and-attest.outputs.zip_name }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -fsS -X POST https://oauth2.googleapis.com/token \
+            -d "client_id=${CWS_CLIENT_ID}" \
+            -d "client_secret=${CWS_CLIENT_SECRET}" \
+            -d "refresh_token=${CWS_REFRESH_TOKEN}" \
+            -d "grant_type=refresh_token" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); if(!d.access_token) process.exit(1); console.log(d.access_token);')
+
+          curl -fsS -X PUT \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "x-goog-api-version: 2" \
+            -T "${ZIP_FILE}" \
+            "https://www.googleapis.com/upload/chromewebstore/v1.1/items/${CWS_EXTENSION_ID}"
+
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "x-goog-api-version: 2" \
+            -H "Content-Length: 0" \
+            "https://www.googleapis.com/chromewebstore/v1.1/items/${CWS_EXTENSION_ID}/publish"
