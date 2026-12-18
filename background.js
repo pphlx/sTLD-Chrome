@@ -1,18 +1,14 @@
 /**
  * sTLD Anycast — Sovereign Web Resolver (Manifest V3 Service Worker)
  *
- * Routes all sovereign namespaces (*.pphlx, *.brand, and any non-ICANN sTLD)
- * directly through the local sTLD Anycast daemon on 127.0.0.1:53535.
- *
- * Direct Client-to-Origin Sockets • Zero Cloud Relay Bandwidth ($0.00)
+ * Routes true sovereign namespaces (*.pphlx, *.loohive, and any non-ICANN sTLD)
+ * through the local sTLD Anycast daemon on 127.0.0.1:53535, while bypassing
+ * all official IANA/ICANN TLDs (static 1,435+ list + live daemon sync) DIRECT.
  */
 
+importScripts("icann-tlds.js");
+
 const LOCAL_DAEMON = "127.0.0.1:53535";
-const LEGACY_TLDS = [
-  "com", "org", "net", "edu", "gov", "mil", "io", "co", "dev", "app", "ai",
-  "in", "uk", "de", "fr", "jp", "cn", "ru", "br", "info", "biz", "me", "tv",
-  "xyz", "site", "online", "tech"
-];
 const COMMON_FILE_EXTS = new Set([
   "json", "html", "htm", "css", "js", "ts", "jsx", "tsx", "mjs", "cjs",
   "png", "jpg", "jpeg", "gif", "webp", "svg", "ico", "pdf", "zip", "tar",
@@ -35,35 +31,58 @@ const SEARCH_FILTERS = {
   ]
 };
 
-// Generates the universal sovereign PAC script (Zero Whitelist, Strict .com Anchor)
+let dynamicExtraTlds = [];
+
+function isKnownIcannWithExtras(tld) {
+  const clean = String(tld || "").toLowerCase();
+  if (!clean) return false;
+  if (isKnownIcannTld(clean)) return true;
+  return dynamicExtraTlds.includes(clean);
+}
+
+// Generates the O(1) universal sovereign PAC script using full IANA root TLDs
 function generatePacScript() {
+  const combinedTlds = dynamicExtraTlds.length > 0
+    ? `${ICANN_TLD_LIST} ${dynamicExtraTlds.join(" ")}`
+    : ICANN_TLD_LIST;
+
   return `
+    var ICANN_TLD_LIST = ${JSON.stringify(combinedTlds)};
+    var ICANN_TLD_SET = Object.create(null);
+    (function () {
+      var parts = ICANN_TLD_LIST.split(" ");
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i]) ICANN_TLD_SET[parts[i]] = 1;
+      }
+    })();
+
     function FindProxyForURL(url, host) {
-      if (isPlainHostName(host) ||
-          shExpMatch(host, "*.local") || shExpMatch(host, "*.localhost") ||
-          shExpMatch(host, "127.*") || shExpMatch(host, "192.168.*") ||
-          shExpMatch(host, "10.*") || shExpMatch(host, "172.16.*") ||
-          shExpMatch(host, "172.17.*") || shExpMatch(host, "172.18.*") ||
-          shExpMatch(host, "172.19.*") || shExpMatch(host, "172.20.*") ||
-          shExpMatch(host, "172.21.*") || shExpMatch(host, "172.22.*") ||
-          shExpMatch(host, "172.23.*") || shExpMatch(host, "172.24.*") ||
-          shExpMatch(host, "172.25.*") || shExpMatch(host, "172.26.*") ||
-          shExpMatch(host, "172.27.*") || shExpMatch(host, "172.28.*") ||
-          shExpMatch(host, "172.29.*") || shExpMatch(host, "172.30.*") ||
-          shExpMatch(host, "172.31.*")) {
+      var h = (host || "").toLowerCase();
+      var colonIdx = h.indexOf(":");
+      if (colonIdx !== -1) h = h.slice(0, colonIdx);
+
+      if (isPlainHostName(h) ||
+          shExpMatch(h, "*.local") || shExpMatch(h, "*.localhost") ||
+          shExpMatch(h, "127.*") || shExpMatch(h, "192.168.*") ||
+          shExpMatch(h, "10.*") || shExpMatch(h, "172.16.*") ||
+          shExpMatch(h, "172.17.*") || shExpMatch(h, "172.18.*") ||
+          shExpMatch(h, "172.19.*") || shExpMatch(h, "172.20.*") ||
+          shExpMatch(h, "172.21.*") || shExpMatch(h, "172.22.*") ||
+          shExpMatch(h, "172.23.*") || shExpMatch(h, "172.24.*") ||
+          shExpMatch(h, "172.25.*") || shExpMatch(h, "172.26.*") ||
+          shExpMatch(h, "172.27.*") || shExpMatch(h, "172.28.*") ||
+          shExpMatch(h, "172.29.*") || shExpMatch(h, "172.30.*") ||
+          shExpMatch(h, "172.31.*") ||
+          /^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$/.test(h)) {
         return "DIRECT";
       }
 
-      if (shExpMatch(host, "*.com") || shExpMatch(host, "*.org") || shExpMatch(host, "*.net") ||
-          shExpMatch(host, "*.edu") || shExpMatch(host, "*.gov") || shExpMatch(host, "*.mil") ||
-          shExpMatch(host, "*.io")  || shExpMatch(host, "*.co")  || shExpMatch(host, "*.dev") ||
-          shExpMatch(host, "*.app") || shExpMatch(host, "*.ai")  || shExpMatch(host, "*.in")  ||
-          shExpMatch(host, "*.uk")  || shExpMatch(host, "*.de")  || shExpMatch(host, "*.fr")  ||
-          shExpMatch(host, "*.jp")  || shExpMatch(host, "*.cn")  || shExpMatch(host, "*.ru")  ||
-          shExpMatch(host, "*.br")  || shExpMatch(host, "*.info")|| shExpMatch(host, "*.biz") ||
-          shExpMatch(host, "*.me")  || shExpMatch(host, "*.tv")  || shExpMatch(host, "*.xyz") ||
-          shExpMatch(host, "*.site")|| shExpMatch(host, "*.online") || shExpMatch(host, "*.tech")) {
-        return "DIRECT";
+      var dotIdx = h.lastIndexOf(".");
+      if (dotIdx > 0 && dotIdx < h.length - 1) {
+        var tld = h.slice(dotIdx + 1);
+        if (ICANN_TLD_SET[tld] === 1) {
+          return "DIRECT";
+        }
       }
 
       return "PROXY ${LOCAL_DAEMON}; DIRECT";
@@ -89,16 +108,43 @@ function applyProxyRules() {
   });
 }
 
+// Pull any newly delegated ICANN TLDs discovered by the local daemon (no extra host_permissions)
+async function syncDynamicTldsFromDaemon() {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 1200);
+    const resp = await fetch(`http://${LOCAL_DAEMON}/api/tlds`, { signal: controller.signal });
+    clearTimeout(timeoutId);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (Array.isArray(data.extraTlds) && data.extraTlds.length > 0) {
+      const normalized = data.extraTlds
+        .map((t) => String(t || "").trim().toLowerCase())
+        .filter((t) => /^[a-z0-9-]+$/.test(t) && !isKnownIcannTld(t))
+        .sort();
+      if (normalized.join(",") !== dynamicExtraTlds.join(",")) {
+        dynamicExtraTlds = normalized;
+        applyProxyRules();
+      }
+    }
+  } catch (e) {
+    // Daemon offline or older daemon without /api/tlds; static 1,435+ IANA TLDs still active
+  }
+}
+
 // Initialize immediately on load, installation, and startup
 applyProxyRules();
+syncDynamicTldsFromDaemon();
 
 chrome.runtime.onInstalled.addListener(() => {
   console.log("[sTLD-Anycast] Extension Installed / Updated. Registering sovereign routes...");
   applyProxyRules();
+  syncDynamicTldsFromDaemon();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   applyProxyRules();
+  syncDynamicTldsFromDaemon();
 });
 
 /**
@@ -187,7 +233,7 @@ chrome.webNavigation.onBeforeNavigate.addListener((details) => {
     if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(cleanQuery)) {
       const parts = cleanQuery.split(".");
       const tld = parts[parts.length - 1];
-      if (/^[a-z]{2,}$/.test(tld) && !LEGACY_TLDS.includes(tld) && !COMMON_FILE_EXTS.has(tld)) {
+      if (/^[a-z]{2,}$/.test(tld) && !isKnownIcannWithExtras(tld) && !COMMON_FILE_EXTS.has(tld)) {
         console.log(`[sTLD-Anycast] Intercepted search for sovereign domain: ${cleanQuery}`);
         chrome.tabs.update(details.tabId, { url: "https://" + cleanQuery + "/" });
       }
@@ -218,6 +264,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message.action === "refresh") {
     applyProxyRules();
+    syncDynamicTldsFromDaemon();
     checkDaemonHealth().then((daemon) => {
       sendResponse({ success: true, daemon: daemon, timestamp: Date.now() });
     });

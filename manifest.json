@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "sTLD Anycast — Sovereign Web Resolver",
   "short_name": "sTLD Anycast",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Universal Sovereign Top-Level Domain (sTLD) resolution for .pphlx and independent namespaces via local Anycast daemon.",
   "homepage_url": "https://github.com/pphlx/sTLD-Chrome",
   "permissions": [

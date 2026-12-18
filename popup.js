@@ -18,11 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const copyBtn = document.getElementById("copy-btn");
   const copyLabel = document.getElementById("copy-label");
 
-  const LEGACY_TLDS = [
-    "com", "org", "net", "edu", "gov", "mil", "io", "co", "dev", "app", "ai",
-    "in", "uk", "de", "fr", "jp", "cn", "ru", "br", "info", "biz", "me", "tv",
-    "xyz", "site", "online", "tech"
-  ];
+  const isIcannDomainTld = (tld) => isKnownIcannTld(tld);
 
   chrome.runtime.sendMessage({ action: "getStatus" }, (response) => {
     const isDaemonOnline = response && response.daemon && response.daemon.online;
@@ -66,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const parts = host.split(".");
         const tld = parts.length > 1 ? parts[parts.length - 1] : "";
-        const isSovereign = parts.length > 1 && !LEGACY_TLDS.includes(tld);
+        const isSovereign = parts.length > 1 && !isIcannDomainTld(tld);
 
         if (isSovereign) {
           hostDisplay.textContent = host;

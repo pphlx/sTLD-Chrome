@@ -4,7 +4,7 @@
 > Local `127.0.0.1:53535` PAC Routing • ZeroTrustSSL Dual-Signature Telemetry • Search-Bar sTLD Redirect
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Release: v1.0.0](https://img.shields.io/badge/Version-v1.0.0-success.svg)](https://github.com/pphlx/sTLD-Chrome/releases)
+[![Release: v1.0.1](https://img.shields.io/badge/Version-v1.0.1-success.svg)](https://github.com/pphlx/sTLD-Chrome/releases)
 
 ---
 
@@ -32,7 +32,7 @@ Install and start the local **sTLD Anycast** daemon (`v1.0.0+`) first so `127.0.
 Install directly with 1 click from the **[Chrome Web Store](https://chromewebstore.google.com/detail/stld-anycast-%E2%80%94-sovereign/pmahioaondgdgcbmnlfhmcjpkienbhmc)** (supported by Google Chrome, Microsoft Edge, Brave, and Yandex Browser).
 
 ### Option B — Release ZIP (Manual Sideload)
-1. Download `sTLD-Chrome-v1.0.0.zip` from the [GitHub Releases](https://github.com/pphlx/sTLD-Chrome/releases) page and extract it.
+1. Download `sTLD-Chrome-v1.0.1.zip` from the [GitHub Releases](https://github.com/pphlx/sTLD-Chrome/releases) page and extract it.
 2. Open `chrome://extensions/` (or `browser://extensions/` in Yandex, `edge://extensions/` in Edge).
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the extracted `sTLD-Chrome` folder.
