@@ -28,14 +28,14 @@ Install and start the local **sTLD Anycast** daemon (`v1.0.0+`) first so `127.0.
 
 ## 3. Installation
 
-### Option A — Release ZIP (Sideload)
+### Option A — Chrome Web Store (Recommended)
+Install directly with 1 click from the **[Chrome Web Store](https://chromewebstore.google.com/detail/stld-anycast-%E2%80%94-sovereign/pmahioaondgdgcbmnlfhmcjpkienbhmc)** (supported by Google Chrome, Microsoft Edge, Brave, and Yandex Browser).
+
+### Option B — Release ZIP (Manual Sideload)
 1. Download `sTLD-Chrome-v1.0.0.zip` from the [GitHub Releases](https://github.com/pphlx/sTLD-Chrome/releases) page and extract it.
 2. Open `chrome://extensions/` (or `browser://extensions/` in Yandex, `edge://extensions/` in Edge).
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the extracted `sTLD-Chrome` folder.
-
-### Option B — Chrome Web Store *(Once Published)*
-Install directly from the Chrome Web Store with one click (also supported by Yandex Browser, Edge, and Brave).
 
 ---
 
